@@ -1,0 +1,49 @@
+
+services:
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gophermart_app
+    environment:
+      RUN_ADDRESS: ":8080"
+      DATABASE_DSN: "postgres://gopher:gopherpass@postgres:5432/gophermart?sslmode=disable"
+      ACCRUAL_SYSTEM_ADDRESS: "http://localhost:8081"
+      JWT_SECRET: "my-super-secret-key-change-in-production"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gophermart_net
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: gophermart_db
+    environment:
+      POSTGRES_USER: gopher
+      POSTGRES_PASSWORD: gopherpass
+      POSTGRES_DB: gophermart
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gopher -d gophermart"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gophermart_net
+
+
+
+volumes:
+  postgres_data:
+
+networks:
+  gophermart_net:
+    driver: bridge
